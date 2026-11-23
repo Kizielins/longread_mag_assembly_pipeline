@@ -15,6 +15,7 @@ workflow/
 ├── Snakefile           entry point: includes the rule files below, defines the final target
 ├── rules/
 │   ├── common.smk       shared helpers (dynamic bin-list lookup, config parsing)
+│   ├── basecalling.smk  optional Dorado basecalling (pod5_dir rows) -> demux -> per-barcode fastq
 │   ├── qc.smk            NanoPlot + Chopper (length/quality filter) + hostile (host-read removal)
 │   ├── assembly.smk      metaFlye | nanoMDBG | myloasm - picked via the `assemblers` config list
 │   ├── strainphasing.smk Track B: Strainy strain phasing on the raw assembly graph - switch on via `run_strain_phasing`
@@ -56,7 +57,31 @@ works; if you passed a custom path above, override the matching config key too
 
 ## Configuration
 
-The `config/config.yaml` parameters are the pipeline's full set of run options:
+The `config/config.yaml` parameters are the pipeline's full set of run options (see the comments in
+that file for exact defaults and units). Grouped by stage:
+
+| Stage | Key options |
+|---|---|
+| Input/output | `samples_sheet`, `outdir`, `threads` |
+| Basecalling (optional) | `dorado_bin`, `dorado_model`, `dorado_modified_bases`, `dorado_include_fail`, `dorado_barcode_kit`, `dorado_device` |
+| QC | `skip_host_removal`, `host_index`, `chopper_min_quality`, `chopper_min_length` |
+| Assembly | `assemblers` (`metaflye`\|`nanomdbg`\|`myloasm`, can be a list), `flye_*`, `myloasm_*` |
+| Polishing | `medaka_model`, `skip_medaka` |
+| Binning | `semibin_env`, `use_comebin` |
+| Refinement | `dastool_score_threshold` |
+| Bin QC | `checkm2_db`, `gunc_db`, `gtdbtk_data_path`, `gtdbtk_pplacer_cpus`, `min_completeness`, `max_contamination`, `mimag_min_completeness`, `mimag_max_contamination`, `mimag_min_trna` |
+| Strain phasing | `run_strain_phasing` |
+| Conda envs | `main_env`, `checkm2_env`, `comebin_env` |
+
+## Basecalling (optional)
+
+If your reads are already basecalled fastq, skip this — use a plain `fastq` row in the sample sheet
+(see below). If you only have raw pod5 and want Dorado run as part of this pipeline, a `pod5_dir` row
+instead runs `dorado_basecall_run` (needs a GPU and the `dorado` binary — set its path via `dorado_bin`)
+through `dorado_demux` and per-barcode fastq extraction automatically.
+
+`medaka_model` must match the Dorado basecalling model you actually used (`dorado_model`), or polishing
+quality degrades silently with no error.
 
 ## Running the pipeline
 
@@ -66,13 +91,17 @@ snakemake -s workflow/Snakefile --configfile config/config.yaml \
     --config samples_sheet=samples.tsv outdir=pipeline-out --cores 16
 ```
 
-`samples.tsv` is a TSV with a `sample` and `fastq` column, one row per sample:
+`samples.tsv` is a TSV with columns `sample`, `fastq`, `pod5_dir`, `barcode`. Each row sets **exactly
+one** of `fastq` or `pod5_dir`:
 
 ```
-sample	fastq
+sample	fastq	pod5_dir	barcode
 sample1	reads/sample1.fastq.gz
-sample2	reads/sample2.fastq.gz
+sample2			/data/pod5_runs/run_A	barcode01
+sample3			/data/pod5_runs/run_A	barcode02
 ```
+`pod5_dir` rows must also set `barcode` (e.g. `barcode01`). Multiple samples can share the same
+`pod5_dir` (they get demuxed from the same basecalling run, one `barcode` each).
 
 To compare assemblers in one run, pass a list instead of the single-item default, e.g. `--config 'assemblers=["metaflye","nanomdbg","myloasm"]'`.
 
