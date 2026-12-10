@@ -22,12 +22,17 @@ rule gtdbtk_classify:
         f"{OUTDIR}/05-GTDBTK/{{sample}}/{{assembler}}/gtdbtk-result.log",
     shell:
         """
+        if ! ls {input.genome_dir}/*.fasta >/dev/null 2>&1; then
+            mkdir -p {output.result}
+            : > {output.taxa}
+            echo "No bins passed quality filtering for this (sample, assembler); skipping GTDB-Tk." > {log}
+            exit 0
+        fi
         GTDBTK_DATA_PATH={params.data_path} gtdbtk classify_wf --genome_dir {input.genome_dir} -x fasta \
             --out_dir {output.result} --cpus {threads} --pplacer_cpus {params.pplacer_cpus} --skip_ani_screen > {log} 2>&1
         {{ cat {output.result}/classify/gtdbtk.*summary.tsv 2>/dev/null | grep -v '^user_genome' || true; }} \
             | awk -F"\\t" '{{print $1"\\t"$2}}' > {output.taxa}
         """
-
 
 rule build_genome_summary:
     input:
