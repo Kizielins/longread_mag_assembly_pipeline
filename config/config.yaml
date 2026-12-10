@@ -79,6 +79,14 @@ mimag_min_trna: 18
 ## strain phasing (06-StrainPhasing, Track B)
 run_strain_phasing: false
 
+## methylation-aware bin refinement (07-Methylation)
+## needs pod5_dir/basecalled_bam samples basecalled with dorado_modified_bases
+run_methylation: false
+methylation_threads: 48 # mapping-free steps: modkit, nanomotif, Bin QC
+modkit_filter_threshold: 0.7 # modkit pileup --filter-threshold
+epirefine_workers: 16 # epirefine run --workers (max 16)
+final_bin_sets: ["original"] # bin sets for GTDB-Tk/summary: original (DAS_Tool), methylation (EpiRefine), or both
+
 ## conda environments
 main_env: "../../environment.yml"
 checkm2_env: "../../environment.checkm2.yml"
