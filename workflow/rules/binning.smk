@@ -14,15 +14,36 @@ Outputs:
 
 """
 
+def _mapping_reads(wildcards):
+    """Tagged-BAM samples: dorado BAM + post-QC read IDs (keeps MM/ML for
+    methylation). Plain-fastq samples: the post-QC fastq."""
+    if wildcards.sample in SAMPLES_POD5_BARCODED:
+        return {
+            "modbam": modbam_path(wildcards),
+            "ids": f"{OUTDIR}/00-QC/{wildcards.sample}/qc_read_ids.txt",
+        }
+    return {"reads": qc_reads_path(wildcards)}
+
+
+def _mapping_reads_cmd(wildcards, input):
+    if hasattr(input, "modbam"):
+        return f"samtools view -b -N {input.ids} {input.modbam} | samtools fastq -T MM,ML,MN -"
+    return f"pigz -dc -p 4 {input.reads}"
+
 
 rule map_reads_to_assembly:
-    """Sorted, indexed BAM of long reads mapped back to the polished assembly."""
+    """Sorted, indexed BAM of post-QC reads mapped back to the polished
+    assembly. Tagged-BAM samples keep MM/ML/MN (minimap2 -y), so the same
+    BAM serves binning and methylation.smk."""
     input:
+        unpack(_mapping_reads),
         assembly=rules.medaka_polish_assembly.output.consensus,
-        reads=qc_reads_path,
     output:
         bam=f"{OUTDIR}/03-LongBins/{{sample}}/{{assembler}}/INITIAL_BINNING/mapping/contig.mapped.sorted.bam",
         bai=f"{OUTDIR}/03-LongBins/{{sample}}/{{assembler}}/INITIAL_BINNING/mapping/contig.mapped.sorted.bam.bai",
+    params:
+        reads_cmd=_mapping_reads_cmd,
+        y_flag=lambda wc: "-y" if wc.sample in SAMPLES_POD5_BARCODED else "",
     threads: config["threads"]
     conda:
         config["main_env"]
@@ -32,11 +53,13 @@ rule map_reads_to_assembly:
         """
         asm_gb=$(awk '/^>/{{next}}{{n+=length($0)}}END{{print int(n/1000000000)+1}}' {input.assembly}) # assembly size in GB
         mini_ref=$(( asm_gb > 4 ? asm_gb : 4 ))
-        minimap2 -a -x map-ont -I${{mini_ref}}g -t {threads} {input.assembly} {input.reads} 2> {log} \
-            | samtools view -h -b -S -@ {threads} - \
-            | samtools view -b -F 4 -@ {threads} - \
-            | samtools sort -@ {threads} -o {output.bam} -
-        samtools index -@ {threads} {output.bam}
+        {{
+            {params.reads_cmd} \
+                | minimap2 -a -x map-ont {params.y_flag} -I${{mini_ref}}g -t {threads} {input.assembly} - \
+                | samtools view -b -F 4 -@ {threads} - \
+                | samtools sort -@ {threads} -o {output.bam} -
+            samtools index -@ {threads} {output.bam}
+        }} 2> {log}
         """
 
 
