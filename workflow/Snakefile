@@ -13,7 +13,7 @@ OUTDIR = config["outdir"]
 
 include: "rules/common.smk"
 
-SAMPLES_FASTQ, SAMPLES_POD5_BARCODED, RUNS_POD5, RUNS_BAM = load_samples(config["samples_sheet"])
+SAMPLES_FASTQ, SAMPLES_POD5_BARCODED, RUNS = load_samples(config["samples_sheet"])
 SAMPLES = list(SAMPLES_FASTQ) + list(SAMPLES_POD5_BARCODED)
 
 ASSEMBLERS = config.get("assemblers", ["metaflye"])
