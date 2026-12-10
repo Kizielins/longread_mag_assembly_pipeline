@@ -10,6 +10,8 @@ Pipeline accepts Dorado's fastq output (`samtools fastq` first if you only have 
 
 ## Pipeline architecture
 
+![Pipeline overview](docs/pipeline_overview.svg)
+
 The pipeline itself is a [Snakemake](https://snakemake.readthedocs.io/) workflow, run with `snakemake` directly:
 
 ```

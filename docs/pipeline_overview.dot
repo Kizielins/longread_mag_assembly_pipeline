@@ -1,0 +1,51 @@
+digraph pipeline {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.35, ranksep=0.45, bgcolor=white];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, fillcolor="#ffffff", color="#888888"];
+  edge  [color="#777777", arrowsize=0.7];
+
+  // inputs
+  fastq [label="fastq", shape=note, fillcolor="#eeeeee"];
+  pod5  [label="pod5", shape=note, fillcolor="#eeeeee"];
+  dorado [label="Dorado basecalling + demux\n(optional: modified bases)", fillcolor="#fff2cc"];
+
+  subgraph cluster_a {
+    label="Track A: MAG catalog"; fontname="Helvetica"; fontsize=12; style="rounded"; color="#4a86c5";
+    qc      [label="QC\nNanoPlot, Chopper, hostile", fillcolor="#dbe9f7"];
+    asm     [label="Assembly\nmetaFlye | nanoMDBG | myloasm", fillcolor="#dbe9f7"];
+    polish  [label="Polishing\nmedaka", fillcolor="#dbe9f7"];
+    map     [label="Read mapping + coverage\nminimap2, jgi depths", fillcolor="#dbe9f7"];
+    binning [label="Binning\nMetaBAT2, SemiBin2 (+ COMEBin, optional)", fillcolor="#dbe9f7"];
+    dastool [label="Bin refinement\nDAS_Tool", fillcolor="#dbe9f7"];
+    binqc   [label="Bin QC\nCheckM2, GUNC, barrnap, tRNAscan-SE", fillcolor="#dbe9f7"];
+    tax     [label="Taxonomy\nGTDB-Tk", fillcolor="#dbe9f7"];
+    sumA    [label="Final-bins/\n*.pipeline.ont.genome.summary", shape=note, fillcolor="#c9def2"];
+  }
+
+  subgraph cluster_m {
+    label="Methylation (optional, run_methylation)"; fontname="Helvetica"; fontsize=12; style="rounded,dashed"; color="#3a9a6a";
+    modkit  [label="modkit pileup", fillcolor="#d9f0e3"];
+    nmotif  [label="Nanomotif\nmotif discovery", fillcolor="#d9f0e3"];
+    epi     [label="EpiRefine\ncontig reassignment", fillcolor="#d9f0e3"];
+    mqc     [label="Bin QC + GTDB-Tk\n(refined bins)", fillcolor="#d9f0e3"];
+    sumM    [label="Final-bins-methylation/\n*.methylation.ont.genome.summary\n+ before/after comparison", shape=note, fillcolor="#bfe5cf"];
+  }
+
+  subgraph cluster_b {
+    label="Track B: strains (optional, run_strain_phasing)"; fontname="Helvetica"; fontsize=12; style="rounded,dashed"; color="#c0504d";
+    strainy [label="Strainy\nstrain phasing", fillcolor="#f6dcdb"];
+  }
+
+  pod5 -> dorado;
+  fastq -> qc;
+  dorado -> qc;
+  qc -> asm -> polish -> map -> binning -> dastool -> binqc -> tax -> sumA;
+  dorado -> map [style=dashed, label=" MM/ML tags", fontsize=9, fontcolor="#777777"];
+
+  map -> modkit [style=dashed];
+  dastool -> nmotif [style=dashed];
+  modkit -> nmotif -> epi -> mqc -> sumM;
+  binqc -> sumM [style=dotted, label=" compare", fontsize=9, fontcolor="#777777"];
+
+  asm -> strainy [style=dashed];
+  qc -> strainy [style=dashed];
+}
