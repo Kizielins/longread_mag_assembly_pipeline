@@ -57,16 +57,26 @@ checkpoint das_tool_refine:
         f"{OUTDIR}/03-LongBins/{{sample}}/{{assembler}}/BIN_REFINEMENT/bin_refinement.log",
     shell:
         """
+        mkdir -p {output.bins_dir}
+        if ! grep -q . {input.tsvs}; then
+            # every binner produced zero bins -> nothing for DAS_Tool to refine
+            mkdir -p {output.dastool_bins}
+            echo "WARNING: all binners produced zero bins for this (sample, assembler); skipping DAS_Tool, no refined bins." > {log}
+            exit 0
+        fi
+
         DAS_Tool -i {params.tsv_list} -l {params.labels} -c {input.assembly} \
             -o {params.outprefix} --write_bins --score_threshold {params.score_threshold} \
             --threads {threads} > {log} 2>&1
 
-        mkdir -p {output.bins_dir}
+        mkdir -p {output.dastool_bins}
         i=1
         for f in {output.dastool_bins}/*.fa; do
             [ -f "$f" ] || continue
             cp "$f" "{output.bins_dir}/bin.${{i}}.fa"
             i=$((i + 1))
         done
-        ls {output.bins_dir}/bin.*.fa >/dev/null 2>&1
+        if ! ls {output.bins_dir}/bin.*.fa >/dev/null 2>&1; then
+            echo "WARNING: DAS_Tool kept zero bins above --score_threshold {params.score_threshold} for this (sample, assembler)." >> {log}
+        fi
         """
