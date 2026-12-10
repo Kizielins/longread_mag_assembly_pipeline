@@ -80,7 +80,7 @@ mimag_min_trna: 18
 run_strain_phasing: false
 
 ## methylation-aware bin refinement (07-Methylation)
-## needs basecalled_bam samples basecalled with dorado_modified_bases
+## needs pod5_dir samples basecalled with dorado_modified_bases
 run_methylation: false
 methylation_threads: 48 # mapping-free steps: modkit, nanomotif, Bin QC
 modkit_filter_threshold: 0.7 # modkit pileup --filter-threshold

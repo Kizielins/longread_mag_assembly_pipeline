@@ -13,7 +13,7 @@ Contigs: 02-Polishing/{sample}/{assembler}/polished_assembly.fasta - the
 exact contig set DAS_Tool binned (das_tool_refine's -c). With skip_medaka
 that is the assembler's primary contigs (myloasm: assembly_primary.fa);
 
-Only samples with a tagged BAM (basecalled_bam rows) are run;
+Only samples with a tagged BAM (pod5_dir rows) are run;
 plain-fastq rows are skipped with a warning.
 
 Per (sample, assembler), under 07-Methylation/{sample}/{assembler}/:
