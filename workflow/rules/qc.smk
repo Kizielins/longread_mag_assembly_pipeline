@@ -48,7 +48,7 @@ rule chopper_filter:
         f"{OUTDIR}/00-QC/{{sample}}/chopper.log",
     shell:
         "pigz -dcf -p {threads} {input} | chopper -q {params.min_q} -l {params.min_l} --threads {threads} "
-        "2> {log} | gzip > {output}"
+        "2> {log} | pigz -p {threads} > {output}"
 
 
 rule remove_host_reads:
@@ -71,6 +71,21 @@ rule remove_host_reads:
             --output {params.tmpdir} --threads {threads} > {log} 2>&1
         mv {params.tmpdir}/*.fastq.gz {output}
         rm -rf {params.tmpdir}
+        """
+
+rule qc_read_ids:
+    """Read IDs of the post-QC fastq; map_reads_to_assembly uses them to
+    pull the same reads, with MM/ML tags, from the dorado BAM."""
+    input:
+        qc_reads_path,
+    output:
+        temp(f"{OUTDIR}/00-QC/{{sample}}/qc_read_ids.txt"),
+    threads: 4
+    conda:
+        config["main_env"]
+    shell:
+        """
+        pigz -dc -p {threads} {input} | awk 'NR%4==1{{sub(/^@/,"",$1); print $1}}' > {output}
         """
 
 
