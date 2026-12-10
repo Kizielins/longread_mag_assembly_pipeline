@@ -27,3 +27,6 @@
 - [Snakemake](https://github.com/snakemake/snakemake)
 - [Strainy](https://github.com/katerinakazantseva/strainy)
 - [tRNAscan-SE](https://github.com/UCSC-LoweLab/tRNAscan-SE)
+- [modkit](https://github.com/nanoporetech/modkit)
+- [Nanomotif](https://github.com/MicrobialDarkMatter/nanomotif)
+- [EpiRefine](https://github.com/SorenHeidelbach/epirefine)
