@@ -2,7 +2,7 @@
 # Override any of those on the command line with --config key=value
 
 ## input/output
-samples_sheet: "samples.tsv" # # TSV with columns 'sample', 'fastq', 'pod5_dir'. Each row
+samples_sheet: "samples.tsv" # TSV with columns 'sample', 'fastq', 'pod5_dir', 'barcode'. Each row
   # sets exactly one of `fastq` (already-basecalled reads) or `pod5_dir`
 
 outdir: "pipeline-out" # output directory
@@ -80,7 +80,7 @@ mimag_min_trna: 18
 run_strain_phasing: false
 
 ## methylation-aware bin refinement (07-Methylation)
-## needs pod5_dir/basecalled_bam samples basecalled with dorado_modified_bases
+## needs basecalled_bam samples basecalled with dorado_modified_bases
 run_methylation: false
 methylation_threads: 48 # mapping-free steps: modkit, nanomotif, Bin QC
 modkit_filter_threshold: 0.7 # modkit pileup --filter-threshold
@@ -91,3 +91,4 @@ final_bin_sets: ["original"] # bin sets for GTDB-Tk/summary: original (DAS_Tool)
 main_env: "../../environment.yml"
 checkm2_env: "../../environment.checkm2.yml"
 comebin_env: "../../environment.comebin.yml"
+methylation_env: "../../environment.methylation.yml"
