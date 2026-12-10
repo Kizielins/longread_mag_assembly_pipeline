@@ -47,11 +47,19 @@ rule checkm2_predict:
     shell:
         """
         rm -rf {params.indir} && mkdir -p {params.indir}
-        for f in {input.bins}; do ln -sf "$(realpath "$f")" {params.indir}/; done
+        # Link under the staged .fasta name: realpath resolves to refined-bins/bin.N.fa,
+        # and a bare `ln -sf target dir/` would name the link after the target (.fa),
+        # which --extension fasta then can't see ("No bins found").
+        for f in {input.bins}; do ln -sf "$(realpath "$f")" "{params.indir}/$(basename "$f")"; done
+        if ! ls {params.indir}/*.fasta >/dev/null 2>&1; then
+            mkdir -p {params.outdir}
+            printf 'Name\\tCompleteness\\tContamination\\n' > {output}
+            echo "No refined bins for this (sample, assembler); skipping CheckM2, wrote header-only report." > {log}
+            exit 0
+        fi
         checkm2 predict --input {params.indir} --output-directory {params.outdir} \
             --database_path {params.db} --extension fasta --threads {threads} --force > {log} 2>&1
         """
-
 rule filter_checkm2_bins:
     """Completeness/contamination filter"""
     input:
